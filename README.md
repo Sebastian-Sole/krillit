@@ -33,7 +33,7 @@ Needs Node 22.13+.
 
 - **Today** (`/`): paste a result, see the day's leaderboard, everyone against Krillion's worldwide
   average and percentile, a histogram of all Krillion players with our scores on it, and the 7 prompts
-  with each person's tier per prompt and the "One in a Krillion" answers (folded away as spoilers).
+  with each person's tier per prompt and the "One in a Krillion" answers.
 - **Past days** (`/day/118`): the same view for any dive number.
 - **Stats** (`/stats`): average score and average diff against Krillion for this week, this month and
   all time; records (best, daily wins, % beaten, 🌟 count, streak, best weekday); scores over time;
@@ -61,6 +61,9 @@ work, and only the prompts and worldwide comparisons stop updating.
 
 - Only the **Daily Dive** counts. Archive (`⟲`) and Unlimited (`∞`) results are rejected.
 - One score per person per dive. Pasting again replaces it.
+- **No peeking.** Today's scores, prompts and answers stay hidden until you've added your own score
+  for today. Before that you only see who has dived. The Stats page leaves today out for you until then.
+  Past days are always open.
 - Anyone can look; only signed-in players can add scores. There are no passwords: when you join, you
   get an 8-character **sync code** (e.g. `3YQB-G8MA`). The site remembers it on that device in an
   httpOnly cookie. On another device, pick your name and enter the code. Your code is under your

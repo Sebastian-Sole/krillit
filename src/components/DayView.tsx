@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { currentPlayer } from "@/lib/auth";
 import { getDay, listPlayers, scoresForDay } from "@/lib/db";
 import { syncToday } from "@/lib/krillion-sync";
 import { SLOTS, type Slot, currentDayNumber, dateFor, distAverage, formatDate, percentileFor, slotEmoji, slotName } from "@/lib/krillion-format";
@@ -15,7 +16,12 @@ export default async function DayView({ dayNumber: requested }: { dayNumber?: nu
   const isToday = dayNumber === today;
   if (isToday) await syncToday();
 
-  const [day, scores, players] = await Promise.all([getDay(dayNumber), scoresForDay(dayNumber), listPlayers()]);
+  const [day, allScores, players, me] = await Promise.all([getDay(dayNumber), scoresForDay(dayNumber), listPlayers(), currentPlayer()]);
+  // No peeking: today's scores and prompts stay hidden until you've added your own score.
+  // They are left out of the render entirely, so nothing reaches the browser.
+  const locked = isToday && !allScores.some((s) => s.playerId === me?.id);
+  const divers = allScores.map((s) => s.name);
+  const scores = locked ? [] : allScores;
   const worldAvg = day?.dist ? distAverage(day.dist) : null;
   const groupAvg = scores.length ? scores.reduce((a, s) => a + s.score, 0) / scores.length : null;
   const date = day?.date ?? dateFor(dayNumber);
@@ -41,9 +47,9 @@ export default async function DayView({ dayNumber: requested }: { dayNumber?: nu
       <div className="tiles">
         <div className="tile">
           <div className="label">Our average</div>
-          <div className="value">{groupAvg != null ? Math.round(groupAvg) : "–"}</div>
+          <div className="value">{locked ? "🔒" : groupAvg != null ? Math.round(groupAvg) : "–"}</div>
           <div className="note">
-            {scores.length} {scores.length === 1 ? "player" : "players"}
+            {divers.length} {divers.length === 1 ? "player" : "players"}
           </div>
         </div>
         <div className="tile">
@@ -53,14 +59,18 @@ export default async function DayView({ dayNumber: requested }: { dayNumber?: nu
         </div>
         <div className="tile">
           <div className="label">Top score</div>
-          <div className="value">{scores[0]?.score ?? "–"}</div>
-          <div className="note">{scores[0] ? scores.filter((s) => s.score === scores[0].score).map((s) => s.name).join(", ") : "no scores yet"}</div>
+          <div className="value">{locked ? "🔒" : (scores[0]?.score ?? "–")}</div>
+          <div className="note">{locked ? (divers.length ? "add yours to see" : "no scores yet") : scores[0] ? scores.filter((s) => s.score === scores[0].score).map((s) => s.name).join(", ") : "no scores yet"}</div>
         </div>
       </div>
 
       <section className="card">
         <h2>Leaderboard</h2>
-        {scores.length === 0 ? (
+        {locked && divers.length > 0 ? (
+          <p className="empty">
+            🔒 {listNames(divers)} {divers.length === 1 ? "has" : "have"} dived today. Add your score to see how everyone did.
+          </p>
+        ) : scores.length === 0 ? (
           <p className="empty">No scores yet{isToday ? ". Be the first." : "."}</p>
         ) : (
           <div className="scroll-x">
@@ -122,11 +132,13 @@ export default async function DayView({ dayNumber: requested }: { dayNumber?: nu
 
       <section className="card">
         <h2>The prompts</h2>
-        {!day?.prompts ? (
+        {locked ? (
+          <p className="empty">🔒 Today&apos;s prompts, answers and gems unlock once you&apos;ve added your score.</p>
+        ) : !day?.prompts ? (
           <p className="empty">Prompts weren&apos;t captured for this day. Krillion only shares the current day&apos;s prompts.</p>
         ) : (
-          <details open={!isToday}>
-            <summary>{isToday ? "Show today's prompts and how we did (spoilers if you haven't played)" : "Hide"}</summary>
+          <details open>
+            <summary>Hide</summary>
             <ol className="prompts" style={{ marginTop: 8 }}>
               {day.prompts.map((p, i) => {
                 const best = Math.max(...scores.map((s) => slotRank(s.slots[i])), -1);
@@ -161,3 +173,8 @@ export default async function DayView({ dayNumber: requested }: { dayNumber?: nu
 }
 
 const slotRank = (s: Slot) => SLOTS.indexOf(s);
+
+/** "Ola", "Ola and Kari", "Ola, Kari and Per" */
+function listNames(names: string[]) {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}

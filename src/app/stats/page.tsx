@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { currentPlayer } from "@/lib/auth";
 import { allDays, allScores, listPlayers } from "@/lib/db";
 import { syncToday } from "@/lib/krillion-sync";
 import { WEEKDAYS, currentDayNumber, slotEmoji } from "@/lib/krillion-format";
@@ -24,8 +25,11 @@ const signed = (v: number) =>
 async function Stats() {
   await connection();
   await syncToday();
-  const [players, scores, days] = await Promise.all([listPlayers(), allScores(), allDays()]);
+  const [players, everyScore, days, me] = await Promise.all([listPlayers(), allScores(), allDays(), currentPlayer()]);
   const today = currentDayNumber();
+  // Same rule as the Today page: today's scores count here only once you've added your own.
+  const dived = everyScore.some((s) => s.dayNumber === today && s.playerId === me?.id);
+  const scores = dived ? everyScore : everyScore.filter((s) => s.dayNumber !== today);
   const { stats, worldAvg, groupWeekday } = computeStats(
     players,
     scores,
