@@ -47,7 +47,7 @@ Krillion has no official API. Krillit calls the same public endpoints Krillion's
 | Endpoint | Gives us |
 |---|---|
 | `GET /api/today` | today's dive number and 7 prompts |
-| `GET /api/reveal?date=<today>` | the accepted answers and their tiers (we keep only the 🌟 ones) |
+| Server action `renderDailyAnswerRound` (POST `/` with a `Next-Action` header) | the accepted answers and their tiers (we keep only the 🌟 ones). Its id changes when Krillion deploys, so Krillit finds it in Krillion's client code. This replaced `GET /api/reveal` on 2026-12-01 |
 | `POST /api/today/complete` with `record: false` | the worldwide score histogram (20 buckets over 0–700) and player count |
 
 **Krillion only exposes the current day.** Krillit saves a snapshot when someone opens the site (at
