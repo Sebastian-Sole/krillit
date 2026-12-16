@@ -41,6 +41,12 @@ Needs Node 22.13+.
   7-day smoothing; who's getting better (first dives vs latest); consistency (how much your score
   against Krillion's average swings, with a style: Iron Clad, Steady, Tidal or Wildcard); "Swimming with the
   pack", which ranks who dives most like a chosen diver: "two in a Krillion" with their krill buddy, or "one in a Krillion"; average by weekday; and how deep each player dives, by answer tier.
+- **Krill Roll** (`/wrapped`): each player's year in Krillion, played as a full-screen story, one
+  slide at a time over a slowly drifting ocean (tap, swipe or use the arrow keys; Esc closes):
+  dives, total depth, best dives, daily wins, 🌟 answers and their prompts, answers by tier, longest
+  streak, diving style, improvement, and their krill buddy ("two in a Krillion") or "one in a
+  Krillion". `?p=<player id>` shows someone else's. It opens on the live site on `WRAPPED_OPENS` in
+  `src/lib/wrapped.ts` (Friday 18 December 2026) and is always open locally and on preview deployments.
 
 ## Where the Krillion data comes from
 
