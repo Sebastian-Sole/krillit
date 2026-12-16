@@ -4,6 +4,7 @@ import { useState } from "react";
 import { dateFor, formatDate } from "@/lib/krillion-format";
 import { FORM_DAYS, formWeight, type Form } from "@/lib/stats";
 import { seriesColor } from "./colors";
+import { SortTh, useSort } from "../sortable";
 
 type Row = { id: number; name: string; slot: number | null; form: Form; rel: { day: number; diff: number }[] };
 
@@ -17,8 +18,9 @@ const FULL = 150;
  */
 export default function FormGuide({ rows, today }: { rows: Row[]; today: number }) {
   const [hover, setHover] = useState<{ r: number; day: number; x: number; y: number } | null>(null);
+  const { sorted, sort, toggle } = useSort(rows, (r, c) => (c === 0 ? r.name : c === 1 ? r.form.value : r.form.vsUsual));
   const days = Array.from({ length: FORM_DAYS }, (_, i) => today - FORM_DAYS + 1 + i);
-  const hRow = hover && rows[hover.r];
+  const hRow = hover && sorted[hover.r];
   const hDive = hRow && hRow.rel.find((r) => r.day === hover.day);
 
   return (
@@ -41,8 +43,12 @@ export default function FormGuide({ rows, today }: { rows: Row[]; today: number 
         <table className="form-guide">
           <thead>
             <tr>
-              <th>Player</th>
-              <th className="num">Form</th>
+              <SortTh col={0} sort={sort} toggle={toggle} first="asc">
+                Player
+              </SortTh>
+              <SortTh col={1} sort={sort} toggle={toggle} className="num">
+                Form
+              </SortTh>
               <th className="weights" aria-label="How much each day counts">
                 <div className="squares">
                   {days.map((d) => (
@@ -56,11 +62,13 @@ export default function FormGuide({ rows, today }: { rows: Row[]; today: number 
                   <span>today</span>
                 </div>
               </th>
-              <th className="num usual">vs usual</th>
+              <SortTh col={2} sort={sort} toggle={toggle} className="num usual">
+                vs usual
+              </SortTh>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, ri) => {
+            {sorted.map((r, ri) => {
               const byDay = new Map(r.rel.map((x) => [x.day, x.diff]));
               return (
                 <tr key={r.id}>

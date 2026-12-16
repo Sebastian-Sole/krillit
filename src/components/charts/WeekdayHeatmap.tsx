@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 import { WEEKDAYS } from "@/lib/krillion-format";
+import { SortTh, useSort } from "../sortable";
 
 type Cell = { avg: number | null; games: number };
-type Row = { name: string; cells: Cell[]; best: number | null };
+type Row = { name: string; cells: Cell[]; best: number | null; pinned?: boolean };
 
 /** Average score per weekday, one row per player. Darker = higher. The outlined cell is that player's best day. */
 export default function WeekdayHeatmap({ rows }: { rows: Row[] }) {
   const [hover, setHover] = useState<{ r: number; c: number; x: number; y: number } | null>(null);
+  // Column 0 is the name; 1–7 are Monday to Sunday. "Everyone" stays at the bottom.
+  const { sorted, sort, toggle } = useSort(rows, (r, c) => (c === 0 ? r.name : r.cells[c - 1].avg), { pinned: (r) => !!r.pinned });
   const vals = rows.flatMap((r) => r.cells.flatMap((c) => (c.avg == null ? [] : [c.avg])));
   const lo = Math.min(...vals);
   const hi = Math.max(...vals);
@@ -20,18 +23,20 @@ export default function WeekdayHeatmap({ rows }: { rows: Row[] }) {
       <table className="heat">
         <thead>
           <tr>
-            <th />
-            {WEEKDAYS.map((d) => (
-              <th key={d} style={{ textAlign: "center" }}>
+            <SortTh col={0} sort={sort} toggle={toggle} first="asc" title="Sort by name">
+              Player
+            </SortTh>
+            {WEEKDAYS.map((d, i) => (
+              <SortTh key={d} col={i + 1} sort={sort} toggle={toggle} className="center">
                 {d}
-              </th>
+              </SortTh>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, ri) => (
+          {sorted.map((r, ri) => (
             <tr key={r.name}>
-              <td style={{ fontWeight: 550, whiteSpace: "nowrap", fontStyle: ri === rows.length - 1 && r.name === "Everyone" ? "italic" : undefined }}>
+              <td style={{ fontWeight: 550, whiteSpace: "nowrap", fontStyle: r.pinned ? "italic" : undefined }}>
                 {r.name}
               </td>
               {r.cells.map((c, ci) => {
@@ -69,13 +74,13 @@ export default function WeekdayHeatmap({ rows }: { rows: Row[] }) {
       {hover && (
         <div className="tooltip" style={{ left: hover.x, top: hover.y }}>
           <div className="t-title">
-            {rows[hover.r].name} · {WEEKDAYS[hover.c]}
+            {sorted[hover.r].name} · {WEEKDAYS[hover.c]}
           </div>
           <div className="t-row">
-            Average <b>{Math.round(rows[hover.r].cells[hover.c].avg!)}</b>
+            Average <b>{Math.round(sorted[hover.r].cells[hover.c].avg!)}</b>
           </div>
           <div className="t-row">
-            Dives <b>{rows[hover.r].cells[hover.c].games}</b>
+            Dives <b>{sorted[hover.r].cells[hover.c].games}</b>
           </div>
         </div>
       )}

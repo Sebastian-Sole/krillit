@@ -14,6 +14,7 @@ import FormGuide from "@/components/charts/FormGuide";
 import ConsistencyChart from "@/components/charts/ConsistencyChart";
 import TrendChart from "@/components/charts/TrendChart";
 import PackList from "@/components/charts/PackList";
+import { SortTable } from "@/components/sortable";
 import { BUDDY_MIN_OVERALL, MIN_SHARED_DIVES, computePack } from "@/lib/pack";
 
 export default function StatsPage() {
@@ -73,6 +74,12 @@ async function Stats() {
     PERIODS.map((k) => [k, best((s) => s.periods[k].diff)]),
   );
   const slotOf = (id: number) => playerSlot(players, id);
+  const who = (id: number, name: string) => (
+    <span className="who">
+      <span className="dot" style={{ background: seriesColor(playerSlot(players, id)) }} />
+      {name}
+    </span>
+  );
   const inForm = stats.filter((s) => s.form).sort((a, b) => b.form!.value - a.form!.value);
   const steady = stats.filter((s) => s.consistency).sort((a, b) => a.consistency!.sd - b.consistency!.sd);
   const trending = stats.filter((s) => s.trend).sort((a, b) => b.trend!.change - a.trend!.change);
@@ -136,141 +143,6 @@ async function Stats() {
         )}
       </div>
 
-      <section className="card">
-        <h2>Averages</h2>
-        <p className="sub">
-          Avg diff is how far above (▲) or below (▼) Krillion&apos;s worldwide
-          average you scored each day, averaged. Weeks start on Monday. Bold
-          marks the best in each column.
-        </p>
-        <div className="scroll-x">
-          <table className="periods">
-            <thead>
-              <tr>
-                <th rowSpan={2}>Player</th>
-                <th colSpan={3} className="group">
-                  Avg score
-                </th>
-                <th colSpan={3} className="group">
-                  Avg diff vs Krillion
-                </th>
-              </tr>
-              <tr>
-                {[...PERIODS, ...PERIODS].map((k, i) => (
-                  <th key={i} className={`num${i === 3 ? " split" : ""}`}>
-                    {PERIOD_LABELS[k]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {stats.map((s) => (
-                <tr key={s.id}>
-                  <td>
-                    <span className="who">
-                      <span
-                        className="dot"
-                        style={{
-                          background: seriesColor(playerSlot(players, s.id)),
-                        }}
-                      />
-                      {s.name}
-                    </span>
-                  </td>
-                  {PERIODS.map((k) => {
-                    const v = s.periods[k].avg;
-                    return (
-                      <td
-                        key={k}
-                        className="num"
-                        title={`${s.periods[k].games} dives`}
-                        style={{
-                          fontWeight: v != null && v === bestAvg[k] ? 700 : 400,
-                        }}
-                      >
-                        {v == null ? "–" : Math.round(v)}
-                      </td>
-                    );
-                  })}
-                  {PERIODS.map((k, i) => {
-                    const v = s.periods[k].diff;
-                    return (
-                      <td
-                        key={k}
-                        className={`num${i === 0 ? " split" : ""} ${v == null ? "" : v >= 0 ? "delta-up" : "delta-down"}`}
-                        title={`${s.periods[k].games} dives`}
-                        style={{
-                          fontWeight:
-                            v != null && v === bestDiff[k] ? 700 : 400,
-                        }}
-                      >
-                        {v == null ? "–" : signed(v)}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="card">
-        <h2>Records</h2>
-        <p className="sub">
-          Beats is the average share of Krillion players you outscored. Ranked
-          by all-time average.
-        </p>
-        <div className="scroll-x">
-          <table>
-            <thead>
-              <tr>
-                <th className="rank">#</th>
-                <th>Player</th>
-                <th className="num">Dives</th>
-                <th className="num">Best</th>
-                <th className="num">Wins</th>
-                <th className="num">Beats</th>
-                <th className="num">{slotEmoji("krillion")}</th>
-                <th className="num">Streak</th>
-                <th>Best day</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.map((s, i) => (
-                <tr key={s.id}>
-                  <td className="rank">{i + 1}</td>
-                  <td>
-                    <span className="who">
-                      <span
-                        className="dot"
-                        style={{
-                          background: seriesColor(playerSlot(players, s.id)),
-                        }}
-                      />
-                      {s.name}
-                    </span>
-                  </td>
-                  <td className="num">{s.games}</td>
-                  <td className="num">{s.best}</td>
-                  <td className="num">{s.wins}</td>
-                  <td className="num">
-                    {s.avgPercentile == null
-                      ? "–"
-                      : `${Math.round(s.avgPercentile)}%`}
-                  </td>
-                  <td className="num">{s.slotCounts.krillion}</td>
-                  <td className="num">{s.streak ? `${s.streak}🔥` : "–"}</td>
-                  <td>
-                    {s.bestWeekday != null ? WEEKDAYS[s.bestWeekday] : "–"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       {inForm.length > 0 && (
         <section className="card">
           <h2>Form</h2>
@@ -285,6 +157,93 @@ async function Stats() {
           />
         </section>
       )}
+
+      <section className="card">
+        <h2>Averages</h2>
+        <p className="sub">
+          Avg diff is how far above (▲) or below (▼) Krillion&apos;s worldwide
+          average you scored each day, averaged. Weeks start on Monday. Bold
+          marks the best in each column.
+        </p>
+        <div className="scroll-x">
+          <SortTable
+            className="periods"
+            cols={[
+              { label: "Player", first: "asc" },
+              ...PERIODS.map((k) => ({ label: PERIOD_LABELS[k], className: "num", group: { label: "Avg score", className: "group" } })),
+              ...PERIODS.map((k, i) => ({
+                label: PERIOD_LABELS[k],
+                className: `num${i === 0 ? " split" : ""}`,
+                group: { label: "Avg diff vs Krillion", className: "group" },
+              })),
+            ]}
+            rows={stats.map((s) => ({
+              key: s.id,
+              cells: [
+                { v: who(s.id, s.name), sort: s.name },
+                ...PERIODS.map((k) => {
+                  const v = s.periods[k].avg;
+                  return {
+                    v: v == null ? "–" : Math.round(v),
+                    sort: v,
+                    className: "num",
+                    title: `${s.periods[k].games} dives`,
+                    style: { fontWeight: v != null && v === bestAvg[k] ? 700 : 400 },
+                  };
+                }),
+                ...PERIODS.map((k, i) => {
+                  const v = s.periods[k].diff;
+                  return {
+                    v: v == null ? "–" : signed(v),
+                    sort: v,
+                    className: `num${i === 0 ? " split" : ""} ${v == null ? "" : v >= 0 ? "delta-up" : "delta-down"}`,
+                    title: `${s.periods[k].games} dives`,
+                    style: { fontWeight: v != null && v === bestDiff[k] ? 700 : 400 },
+                  };
+                }),
+              ],
+            }))}
+          />
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Records</h2>
+        <p className="sub">
+          Beats is the average share of Krillion players you outscored. Ranked
+          by all-time average.
+        </p>
+        <div className="scroll-x">
+          <SortTable
+            cols={[
+              { label: "#", className: "rank", first: "asc", title: "Sort by all-time average" },
+              { label: "Player", first: "asc" },
+              { label: "Dives", className: "num" },
+              { label: "Best", className: "num" },
+              { label: "Wins", className: "num" },
+              { label: "Beats", className: "num" },
+              { label: slotEmoji("krillion"), className: "num" },
+              { label: "Streak", className: "num" },
+              { label: "Best day", first: "asc" },
+            ]}
+            rows={stats.map((s, i) => ({
+              key: s.id,
+              cells: [
+                { v: i + 1, sort: i + 1, className: "rank" },
+                { v: who(s.id, s.name), sort: s.name },
+                { v: s.games, sort: s.games, className: "num" },
+                { v: s.best, sort: s.best, className: "num" },
+                { v: s.wins, sort: s.wins, className: "num" },
+                { v: s.avgPercentile == null ? "–" : `${Math.round(s.avgPercentile)}%`, sort: s.avgPercentile, className: "num" },
+                { v: s.slotCounts.krillion, sort: s.slotCounts.krillion, className: "num" },
+                { v: s.streak ? `${s.streak}🔥` : "–", sort: s.streak || null, className: "num" },
+                { v: s.bestWeekday != null ? WEEKDAYS[s.bestWeekday] : "–", sort: s.bestWeekday },
+              ],
+            }))}
+          />
+        </div>
+      </section>
+
 
       <section className="card">
         <h2>Scores over time</h2>
@@ -403,6 +362,7 @@ async function Stats() {
             })),
             {
               name: "Everyone",
+              pinned: true,
               cells: groupWeekday,
               best: bestGroupDay >= 0 ? bestGroupDay : null,
             },

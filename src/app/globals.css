@@ -298,6 +298,35 @@ th.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+th.center {
+  text-align: center;
+}
+/* Sortable column headers (components/sortable.tsx): the whole label is the button. */
+.sort-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.sort-btn:hover,
+.sort-btn.active {
+  color: var(--ink);
+}
+.sort-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.sort-arrow {
+  font-size: 11px;
+  opacity: 0.4;
+}
+.sort-btn:hover .sort-arrow,
+.sort-btn.active .sort-arrow {
+  opacity: 1;
+}
 .rank {
   width: 32px;
   color: var(--muted);
