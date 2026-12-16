@@ -41,6 +41,9 @@ Needs Node 22.13+.
   7-day smoothing; who's getting better (first dives vs latest); consistency (how much your score
   against Krillion's average swings, with a style: Iron Clad, Steady, Tidal or Wildcard); "Swimming with the
   pack", which ranks who dives most like a chosen diver: "two in a Krillion" with their krill buddy, or "one in a Krillion"; average by weekday; and how deep each player dives, by answer tier.
+- **Krill swarms** (`/stats/swarms`, experiment): every pair of divers in one distance matrix, ordered
+  by hierarchical clustering so divers who dive alike sit together, with the tree beside it and the
+  resulting swarms listed.
 
 ## Where the Krillion data comes from
 

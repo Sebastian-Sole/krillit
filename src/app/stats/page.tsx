@@ -370,6 +370,9 @@ async function Stats() {
             initial={me && stats.some((s) => s.id === me.id) ? me.id : stats[0].id}
             me={me?.id ?? null}
           />
+          <p className="sub">
+            <Link href="/stats/swarms">See everyone at once: Krill swarms (experiment) →</Link>
+          </p>
           <h3 className="pack-sub">Closest pairs</h3>
           <div className="buddies">
             {closest.map((p) => (
