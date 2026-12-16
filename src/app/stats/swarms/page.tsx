@@ -8,6 +8,7 @@ import { computeStats } from "@/lib/stats";
 import { MIN_SHARED_DIVES, computePack } from "@/lib/pack";
 import { SWARM_MAX_DISTANCE, cluster, distancesFrom, swarms } from "@/lib/cluster";
 import SwarmMatrix from "@/components/charts/SwarmMatrix";
+import "./swarms.css";
 
 export default function SwarmsPage() {
   return (
