@@ -123,7 +123,12 @@ a {
 }
 .topbar nav {
   display: flex;
+  align-items: baseline;
   gap: 4px;
+}
+.brand,
+.topbar nav a {
+  white-space: nowrap;
 }
 .topbar nav a {
   text-decoration: none;
@@ -778,5 +783,21 @@ footer.foot {
   .pack-rows summary .pack-bar {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+}
+
+/* Phones: four nav items and the player chip only fit once the logo drops its name. */
+@media (max-width: 480px) {
+  .topbar {
+    gap: 8px;
+  }
+  .topbar nav {
+    gap: 0;
+  }
+  .topbar nav a {
+    padding: 6px 7px;
+  }
+  .brand-name {
+    display: none;
   }
 }

@@ -18,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="shell">
           <header className="topbar">
             <Link href="/" className="brand">
-              🦐 Krillit
+              🦐 <span className="brand-name">Krillit</span>
             </Link>
             <nav>
               <Link href="/">Today</Link>

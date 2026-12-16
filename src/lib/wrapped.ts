@@ -1,10 +1,13 @@
 import type { DayRow, Player, ScoreRow } from "./db.ts";
 import { type Slot, TIER_IDS, dateFor, todayDate } from "./krillion-format.ts";
-import { buddyOf, computePack, type Pair } from "./pack.ts";
+import { buddyOf, computePack, packOf, type Pair } from "./pack.ts";
 import { type PlayerStats, computeStats } from "./stats.ts";
 
+/** What the year recap is called on the site. A shrimp roll, and the year rolled up. */
+export const WRAPPED_NAME = "Krill Roll";
+
 /**
- * Krillit Wrapped: each player's year in Krillion. It opens to everyone on WRAPPED_OPENS (New York
+ * The Krill Roll: each player's year in Krillion. It opens to everyone on WRAPPED_OPENS (New York
  * time, like the rest of the site). Local dev and Vercel preview deployments show it any day, so it
  * can be checked before it goes live.
  */
@@ -29,7 +32,10 @@ export type Wrapped = {
   /** 1 = steadiest; null when there aren't enough dives */
   steadyRank: number | null;
   steadyOf: number;
+  /** Only when the closest diver is alike enough to count (BUDDY_MIN_OVERALL); otherwise they swim alone. */
   buddy: { name: string; pair: Pair } | null;
+  /** The diver most alike, buddy or not; null when nobody shares enough dives. */
+  closest: { name: string; pair: Pair } | null;
 };
 
 export function computeWrapped(playerId: number, players: Player[], allScores: ScoreRow[], days: DayRow[], today: number): Wrapped | null {
@@ -73,6 +79,8 @@ export function computeWrapped(playerId: number, players: Player[], allScores: S
   const steadyIdx = steady.findIndex((s) => s.id === playerId);
   const pairs = computePack(scores, worldAvg);
   const b = buddyOf(pairs, playerId);
+  const c = packOf(pairs, playerId)[0];
+  const named = (x: { pair: Pair; other: number }) => ({ name: stats.find((s) => s.id === x.other)?.name ?? "?", pair: x.pair });
 
   return {
     me,
@@ -86,6 +94,7 @@ export function computeWrapped(playerId: number, players: Player[], allScores: S
     longestStreak,
     steadyRank: steadyIdx >= 0 ? steadyIdx + 1 : null,
     steadyOf: steady.length,
-    buddy: b ? { name: stats.find((s) => s.id === b.other)?.name ?? "?", pair: b.pair } : null,
+    buddy: b ? named(b) : null,
+    closest: c ? named(c) : null,
   };
 }

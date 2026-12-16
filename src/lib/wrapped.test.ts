@@ -4,7 +4,7 @@ import type { ScoreRow } from "./db.ts";
 import { dayNumberFor } from "./krillion-format.ts";
 import { WRAPPED_OPENS, computeWrapped, wrappedOpen } from "./wrapped.ts";
 
-test("Wrapped opens on the day in production, and any day on previews", () => {
+test("the Krill Roll opens on the day in production, and any day on previews", () => {
   const before = new Date("2026-12-17T12:00:00Z");
   const opening = new Date("2026-12-18T05:30:00Z"); // 00:30 in New York
   const old = process.env.VERCEL_ENV;
@@ -30,7 +30,7 @@ const row = (playerId: number, dayNumber: number, score: number): ScoreRow => ({
   submittedAt: "",
 });
 
-test("Wrapped finds the longest streak, best dives and wins", () => {
+test("the Krill Roll finds the longest streak, best dives and wins", () => {
   const d = dayNumberFor("2026-11-01");
   const played = [0, 1, 2, 5, 6, 7, 8, 12];
   const scores = [...played.map((o, i) => row(1, d + o, 200 + i * 10)), row(2, d + 8, 500), row(2, d, 100)];
@@ -43,4 +43,19 @@ test("Wrapped finds the longest streak, best dives and wins", () => {
   assert.equal(w.favouriteTier!.slot, "rare");
   assert.equal(w.totalPoints, played.reduce((a, _, i) => a + 200 + i * 10, 0));
   assert.equal(computeWrapped(3, [], scores, [], d + 20), null);
+});
+
+test("the Krill Roll names a buddy only when one is close enough", () => {
+  const d = dayNumberFor("2026-10-01");
+  const scores: ScoreRow[] = [];
+  for (let i = 0; i < 12; i++) {
+    scores.push(row(1, d + i, 300 + (i % 3) * 40), row(2, d + i, 302 + (i % 3) * 40), { ...row(3, d + i, 150 + ((i * 7) % 5) * 60), slots: ["miss", "miss", "plankton", "plankton", "tooclever", "miss", "plankton"] });
+  }
+  const players = [1, 2, 3].map((id) => ({ id, name: `p${id}` }));
+  const w1 = computeWrapped(1, players, scores, [], d + 20)!;
+  assert.equal(w1.buddy?.name, "p2");
+  assert.equal(w1.closest?.name, "p2");
+  const w3 = computeWrapped(3, players, scores, [], d + 20)!;
+  assert.equal(w3.buddy, null);
+  assert.ok(w3.closest);
 });

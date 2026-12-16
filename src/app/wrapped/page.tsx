@@ -4,7 +4,9 @@ import { connection } from "next/server";
 import { currentPlayer } from "@/lib/auth";
 import { allDays, allScores, listPlayers } from "@/lib/db";
 import { SLOTS, currentDayNumber, dateFor, formatDate, slotEmoji, slotName } from "@/lib/krillion-format";
-import { WRAPPED_OPENS, WRAPPED_YEAR, computeWrapped, wrappedOpen } from "@/lib/wrapped";
+import { WRAPPED_NAME, WRAPPED_OPENS, WRAPPED_YEAR, computeWrapped, wrappedOpen } from "@/lib/wrapped";
+import { BUDDY_MIN_OVERALL } from "@/lib/pack";
+import { consistencyRating } from "@/lib/stats";
 import { tierColor } from "@/components/charts/colors";
 import "./wrapped.css";
 
@@ -18,6 +20,7 @@ export default function WrappedPage({ searchParams }: PageProps<"/wrapped">) {
 
 const MARIANA_M = 10_994;
 const WEEKDAY_NAMES = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
+const sentence = (t: string) => t[0].toUpperCase() + t.slice(1);
 const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}`;
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
 const day = (d: number, long = false) => formatDate(dateFor(d), long ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" });
@@ -28,9 +31,9 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
     return (
       <div className="wrapped">
         <section className="wr-card wr-hero">
-          <div className="wr-kicker">Krillit Wrapped {WRAPPED_YEAR}</div>
-          <div className="wr-huge">🎁</div>
-          <p className="wr-lead">Your year in Krillion unwraps on {formatDate(WRAPPED_OPENS, { weekday: "long", day: "numeric", month: "long" })}.</p>
+          <div className="wr-kicker">{WRAPPED_NAME} {WRAPPED_YEAR}</div>
+          <div className="wr-huge">🍤</div>
+          <p className="wr-lead">Your year in Krillion rolls out on {formatDate(WRAPPED_OPENS, { weekday: "long", day: "numeric", month: "long" })}.</p>
         </section>
       </div>
     );
@@ -46,7 +49,7 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
   const divers = players.filter((p) => scores.some((s) => s.playerId === p.id));
 
   const picker = (
-    <nav className="wr-picker" aria-label="Whose Wrapped">
+    <nav className="wr-picker" aria-label={`Whose ${WRAPPED_NAME}`}>
       <span className="muted">{whoId ? "See someone else's:" : "Whose year?"}</span>
       {divers.map((p) => (
         <Link key={p.id} href={`/wrapped?p=${p.id}`} aria-current={p.id === whoId ? "page" : undefined}>
@@ -61,7 +64,7 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
     return (
       <div className="wrapped">
         <section className="wr-card wr-hero">
-          <div className="wr-kicker">Krillit Wrapped {WRAPPED_YEAR}</div>
+          <div className="wr-kicker">{WRAPPED_NAME} {WRAPPED_YEAR}</div>
           <div className="wr-big">Pick a diver</div>
           <p className="wr-lead">{whoId ? "No dives this year yet." : "Sign in on the Today page to land straight on yours."}</p>
         </section>
@@ -81,7 +84,7 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
   return (
     <div className="wrapped">
       <section className="wr-card wr-hero">
-        <div className="wr-kicker">Krillit Wrapped {WRAPPED_YEAR}</div>
+        <div className="wr-kicker">{WRAPPED_NAME} {WRAPPED_YEAR}</div>
         <div className="wr-big">{mine ? "Your year in the deep" : `${s.name}'s year in the deep`}</div>
         <div className="wr-huge">{s.games}</div>
         <p className="wr-lead">
@@ -203,13 +206,16 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
       {s.consistency && w.steadyRank && (
         <section className="wr-card wr-steady">
           <div className="wr-kicker">Consistency</div>
-          <div className="wr-huge">±{Math.round(s.consistency.sd)}</div>
+          <div className="wr-huge">
+            <span className="wr-emoji">{consistencyRating(s.consistency.sd).emoji}</span> {consistencyRating(s.consistency.sd).name}
+          </div>
           <p className="wr-lead">
-            {mine ? "Your" : "Their"} typical swing against Krillion&apos;s daily average.{" "}
+            {sentence(consistencyRating(s.consistency.sd).blurb.replace(/^you /, mine ? "you " : "they "))}. {mine ? "Your" : "Their"} typical swing against
+            Krillion&apos;s daily average is ±{Math.round(s.consistency.sd)},{" "}
             {w.steadyRank === 1
-              ? "The steadiest diver in Krillit. Steady as a rock. 🪨"
+              ? "the steadiest in Krillit."
               : w.steadyRank === w.steadyOf
-                ? "The wildest swings in Krillit. Never a dull dive. 🎢"
+                ? "the wildest in Krillit."
                 : `${ordinal(w.steadyRank)} steadiest of ${w.steadyOf}.`}
           </p>
         </section>
@@ -228,7 +234,7 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
         </section>
       )}
 
-      {w.buddy && (
+      {w.buddy ? (
         <section className="wr-card wr-buddy">
           <div className="wr-kicker">{your} krill buddy</div>
           <div className="wr-huge">
@@ -248,6 +254,18 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
               <b>{Math.round(w.buddy.pair.sameTier * 100)}%</b> of prompts in the same tier
             </div>
           </div>
+        </section>
+      ) : (
+        <section className="wr-card wr-buddy">
+          <div className="wr-kicker">{your} krill buddy</div>
+          <div className="wr-huge">
+            <span className="wr-emoji">🐋</span> {mine ? "You swim alone" : `${s.name} swims alone`}
+          </div>
+          <p className="wr-lead">
+            {w.closest
+              ? `Nobody in Krillit dives quite like ${mine ? "you" : "them"}. The closest is ${w.closest.name}, at ${w.closest.pair.overall} out of 100; a krill buddy needs ${BUDDY_MIN_OVERALL}.`
+              : `Not enough dives in common with anyone yet to find ${mine ? "you" : "them"} a krill buddy.`}
+          </p>
         </section>
       )}
 
