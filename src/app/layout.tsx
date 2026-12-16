@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import PlayerChip from "@/components/PlayerChip";
+import WrappedLink from "@/components/WrappedLink";
 import "./globals.css";
 import "./auth.css";
 
@@ -22,6 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <nav>
               <Link href="/">Today</Link>
               <Link href="/stats">Stats</Link>
+              <Suspense fallback={null}>
+                <WrappedLink />
+              </Suspense>
             </nav>
             <Suspense fallback={null}>
               <PlayerChip />
