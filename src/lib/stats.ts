@@ -68,13 +68,13 @@ export function stdDev(xs: number[]): number | null {
  * A name for how steady a player is, from their typical swing (standard deviation against Krillion's
  * average). The cut-offs split the real group in December 2026 roughly into quarters (swings ran ±48 to ±87).
  */
-export const CONSISTENCY_RATINGS = [
+export const CONSISTENCY_STYLES = [
   { below: 55, name: "Iron Clad", emoji: "🛡️", blurb: "you score about the same whatever the day" },
   { below: 65, name: "Steady", emoji: "⚓", blurb: "the odd surprise, mostly dependable" },
   { below: 75, name: "Tidal", emoji: "🌊", blurb: "ebbs and flows from day to day" },
   { below: Infinity, name: "Wildcard", emoji: "🎲", blurb: "a big day or a flop, never a dull dive" },
 ] as const;
-export const consistencyRating = (sd: number) => CONSISTENCY_RATINGS.find((r) => sd < r.below)!;
+export const consistencyStyle = (sd: number) => CONSISTENCY_STYLES.find((r) => sd < r.below)!;
 
 /** How much a dive `age` days ago counts towards form: 1 today, ½ after FORM_HALF_LIFE days, 0 from FORM_DAYS on. */
 export const formWeight = (age: number) => (age < 0 || age >= FORM_DAYS ? 0 : 0.5 ** (age / FORM_HALF_LIFE));

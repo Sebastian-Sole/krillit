@@ -655,13 +655,32 @@ footer.foot {
   margin: 0 0 6px;
   padding: 0;
 }
-.pack-rows li {
+.pack-rows > li {
+  border-bottom: 1px solid var(--grid);
+}
+.pack-rows summary {
   display: grid;
-  grid-template-columns: minmax(90px, 140px) 1fr 36px;
+  grid-template-columns: minmax(90px, 140px) 1fr 36px 14px;
   align-items: center;
   gap: 2px 12px;
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--grid);
+  padding: 10px 6px;
+  list-style: none;
+  color: inherit;
+  font-size: inherit;
+}
+.pack-rows summary::-webkit-details-marker {
+  display: none;
+}
+/* A chevron that turns when the row opens, so it reads as "click for the breakdown". */
+.pack-rows summary::after {
+  content: "›";
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+.pack-rows details[open] summary::after {
+  transform: rotate(90deg);
 }
 .pack-rows li.is-buddy {
   background: color-mix(in oklab, var(--accent) 8%, transparent);
@@ -680,15 +699,30 @@ footer.foot {
   background: var(--accent);
 }
 .pack-why {
-  grid-column: 2 / 4;
-  font-size: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0 6px 12px;
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.pack-why b {
+  color: var(--ink);
+}
+.pack-how {
+  margin: 4px 0 12px;
+}
+.pack-how p {
+  margin: 8px 0 0;
+  font-size: 14px;
   color: var(--ink-2);
 }
 .pack-sub {
   font-size: 14px;
   margin: 18px 0 0;
 }
-.ratings {
+.styles {
   list-style: none;
   padding: 0;
   margin: 12px 0 0;
@@ -698,7 +732,7 @@ footer.foot {
   font-size: 13px;
   color: var(--ink-2);
 }
-.ratings b {
+.styles b {
   color: var(--ink);
 }
 .form-scale {
@@ -738,14 +772,11 @@ footer.foot {
   margin-top: 2px;
 }
 @media (max-width: 560px) {
-  .pack-rows li {
-    grid-template-columns: minmax(0, 1fr) 36px;
+  .pack-rows summary {
+    grid-template-columns: minmax(0, 1fr) 36px 14px;
   }
-  .pack-rows li .pack-bar {
+  .pack-rows summary .pack-bar {
     grid-column: 1 / -1;
     grid-row: 2;
-  }
-  .pack-why {
-    grid-column: 1 / -1;
   }
 }

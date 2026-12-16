@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { ScoreRow } from "./db.ts";
 import type { Slot } from "./krillion-format.ts";
-import { consistencyOf, consistencyRating, formOf, formWeight, stdDev, trendOf } from "./stats.ts";
+import { consistencyOf, consistencyStyle, formOf, formWeight, stdDev, trendOf } from "./stats.ts";
 import { BUDDY_MIN_OVERALL, buddyOf, computePack, correlation, packOf } from "./pack.ts";
 
 const rel = (diffs: number[], firstDay = 1) => diffs.map((diff, i) => ({ day: firstDay + i, diff }));
@@ -13,7 +13,7 @@ test("consistency is the spread of scores against Krillion's average", () => {
   assert.equal(c.sd, 0);
   assert.equal(c.mean, 50);
   assert.equal(Math.round(stdDev([2, 4, 4, 4, 5, 5, 7, 9])! * 1000) / 1000, 2.138);
-  assert.deepEqual([48, 55, 70, 87].map((sd) => consistencyRating(sd).name), ["Iron Clad", "Steady", "Tidal", "Wildcard"]);
+  assert.deepEqual([48, 55, 70, 87].map((sd) => consistencyStyle(sd).name), ["Iron Clad", "Steady", "Tidal", "Wildcard"]);
 });
 
 test("form weighs today fully and halves every four days", () => {

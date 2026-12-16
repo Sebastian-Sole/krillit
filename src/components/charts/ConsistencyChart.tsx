@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type Consistency, consistencyRating } from "@/lib/stats";
+import { type Consistency, consistencyStyle } from "@/lib/stats";
 import { seriesColor } from "./colors";
 
 type Row = { id: number; name: string; slot: number | null; c: Consistency; diffs: number[] };
 
 const ROW = 30;
 const WIDE = { top: 26, right: 170, bottom: 24, left: 110 };
-// Phones draw at their real width, so text stays readable: the rating keeps only its emoji.
+// Phones draw at their real width, so text stays readable: the style keeps only its emoji.
 const NARROW = { top: 26, right: 72, bottom: 24, left: 78 };
 const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}`;
 
@@ -52,7 +52,7 @@ export default function ConsistencyChart({ rows }: { rows: Row[] }) {
           </g>
         ))}
         <text x={W - M.right + (narrow ? 10 : 14)} y={M.top - 10} className="tick">
-          {narrow ? "" : "rating"}
+          {narrow ? "" : "style"}
         </text>
         <text x={W - 4} y={M.top - 10} textAnchor="end" className="tick">
           swing
@@ -80,9 +80,9 @@ export default function ConsistencyChart({ rows }: { rows: Row[] }) {
               ))}
               <line x1={x(r.c.mean)} x2={x(r.c.mean)} y1={cy(i) - 9} y2={cy(i) + 9} stroke="var(--ink)" strokeWidth={2.5} strokeLinecap="round" />
               <text x={W - M.right + (narrow ? 10 : 14)} y={cy(i) + 4} fontSize={13} fontWeight={600} fill="var(--ink)">
-                <title>{consistencyRating(r.c.sd).name}</title>
-                {consistencyRating(r.c.sd).emoji}
-                {narrow ? "" : ` ${consistencyRating(r.c.sd).name}`}
+                <title>{consistencyStyle(r.c.sd).name}</title>
+                {consistencyStyle(r.c.sd).emoji}
+                {narrow ? "" : ` ${consistencyStyle(r.c.sd).name}`}
               </text>
               <text x={W - 4} y={cy(i) + 4} textAnchor="end" fontSize={13} fill="var(--ink-2)">
                 ±{Math.round(r.c.sd)}
@@ -95,9 +95,9 @@ export default function ConsistencyChart({ rows }: { rows: Row[] }) {
         <div className="tooltip" style={{ left: `${(x(h.c.mean) / W) * 100}%`, top: `${(cy(hover) / H) * 100}%`, transform: "translate(-50%, calc(-100% - 14px))" }}>
           <div className="t-title">{h.name}</div>
           <div className="t-row">
-            Rating{" "}
+            Style{" "}
             <b>
-              {consistencyRating(h.c.sd).emoji} {consistencyRating(h.c.sd).name}
+              {consistencyStyle(h.c.sd).emoji} {consistencyStyle(h.c.sd).name}
             </b>
           </div>
           <div className="t-row">

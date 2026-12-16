@@ -5,7 +5,7 @@ import { currentPlayer } from "@/lib/auth";
 import { allDays, allScores, listPlayers } from "@/lib/db";
 import { syncToday } from "@/lib/krillion-sync";
 import { WEEKDAYS, currentDayNumber, slotEmoji } from "@/lib/krillion-format";
-import { CONSISTENCY_RATINGS, FORM_HALF_LIFE, MIN_CONSISTENCY_DIVES, TREND_DIVES, consistencyRating, PERIODS, PERIOD_LABELS, computeStats, playerSlot } from "@/lib/stats";
+import { CONSISTENCY_STYLES, FORM_HALF_LIFE, MIN_CONSISTENCY_DIVES, TREND_DIVES, consistencyStyle, PERIODS, PERIOD_LABELS, computeStats, playerSlot } from "@/lib/stats";
 import { seriesColor } from "@/components/charts/colors";
 import ScoreLineChart from "@/components/charts/ScoreLineChart";
 import WeekdayHeatmap from "@/components/charts/WeekdayHeatmap";
@@ -14,7 +14,7 @@ import FormGuide from "@/components/charts/FormGuide";
 import ConsistencyChart from "@/components/charts/ConsistencyChart";
 import TrendChart from "@/components/charts/TrendChart";
 import PackList from "@/components/charts/PackList";
-import { BUDDY_MIN_OVERALL, computePack } from "@/lib/pack";
+import { BUDDY_MIN_OVERALL, MIN_SHARED_DIVES, computePack } from "@/lib/pack";
 
 export default function StatsPage() {
   return (
@@ -129,7 +129,7 @@ async function Stats() {
             <div className="label">Steadiest</div>
             <div className="value">{steady[0].name}</div>
             <div className="note">
-              {consistencyRating(steady[0].consistency!.sd).emoji} {consistencyRating(steady[0].consistency!.sd).name}, typical swing ±
+              {consistencyStyle(steady[0].consistency!.sd).emoji} {consistencyStyle(steady[0].consistency!.sd).name}, typical swing ±
               {Math.round(steady[0].consistency!.sd)}
             </div>
           </div>
@@ -331,14 +331,14 @@ async function Stats() {
           <ConsistencyChart
             rows={steady.map((s) => ({ id: s.id, name: s.name, slot: slotOf(s.id), c: s.consistency!, diffs: s.rel.map((r) => r.diff) }))}
           />
-          <ul className="ratings">
-            {CONSISTENCY_RATINGS.map((r, i) => (
+          <ul className="styles">
+            {CONSISTENCY_STYLES.map((r, i) => (
               <li key={r.name}>
                 <b>
                   {r.emoji} {r.name}
                 </b>{" "}
                 <span className="muted">
-                  {i === 0 ? `under ±${r.below}` : r.below === Infinity ? `±${CONSISTENCY_RATINGS[i - 1].below} and up` : `±${CONSISTENCY_RATINGS[i - 1].below}–${r.below}`}
+                  {i === 0 ? `under ±${r.below}` : r.below === Infinity ? `±${CONSISTENCY_STYLES[i - 1].below} and up` : `±${CONSISTENCY_STYLES[i - 1].below}–${r.below}`}
                 </span>{" "}
                 {r.blurb}
               </li>
@@ -350,16 +350,25 @@ async function Stats() {
       {pairs.length > 0 && (
         <section className="card">
           <h2>Swimming with the pack</h2>
-          <p className="sub">
-            Who dives most like whom, from the days both of you dived. Pick a diver to see everyone ranked by how
-            alike they dive. The score (0–100) combines three things: how close your scores are, whether you have good
-            and bad days together (against Krillion&apos;s average), and how often you land in the same tier on the same
-            prompt. A krill buddy needs {BUDDY_MIN_OVERALL} or more; below that, you swim alone.
-          </p>
+          <p className="sub">Who dives most like whom. Pick a diver to see everyone ranked by how alike you dive, and open a row for the breakdown.</p>
+          <details className="pack-how">
+            <summary>How is this worked out?</summary>
+            <p>
+              We only compare the days you both dived, and it takes {MIN_SHARED_DIVES} of them. Three things are measured: how
+              many points apart you usually are, whether you have good and bad days together (your scores against
+              Krillion&apos;s worldwide average, correlated), and how often you land in the same tier on the same prompt.
+            </p>
+            <p>
+              Each pair is ranked against every other pair on all three, and the score out of 100 is the average of those
+              ranks, so no single measure wins it alone. Score {BUDDY_MIN_OVERALL} or more with your closest diver and
+              you&apos;re two in a Krillion: that&apos;s your krill buddy. Below that, you&apos;re one in a Krillion.
+            </p>
+          </details>
           <PackList
             players={stats.map((s) => ({ id: s.id, name: s.name, slot: slotOf(s.id) }))}
             pairs={pairs}
             initial={me && stats.some((s) => s.id === me.id) ? me.id : stats[0].id}
+            me={me?.id ?? null}
           />
           <h3 className="pack-sub">Closest pairs</h3>
           <div className="buddies">
