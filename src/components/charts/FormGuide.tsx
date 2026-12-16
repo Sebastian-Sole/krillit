@@ -12,8 +12,8 @@ const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}
 const FULL = 150;
 
 /**
- * Like a football form guide: one square per day for the past two weeks, blue above Krillion's
- * average and red below, stronger the further off. The header bars show how much each day counts.
+ * Like a football form guide: one square per day for the past two weeks, green above Krillion's
+ * average and red below (the same colours as ▲ and ▼ elsewhere), stronger the further off. The header bars show how much each day counts.
  */
 export default function FormGuide({ rows, today }: { rows: Row[]; today: number }) {
   const [hover, setHover] = useState<{ r: number; day: number; x: number; y: number } | null>(null);
@@ -23,6 +23,20 @@ export default function FormGuide({ rows, today }: { rows: Row[]; today: number 
 
   return (
     <div className="chart">
+      <div className="legend form-legend">
+        <span>
+          <span className="muted">−{FULL}</span>
+          <span className="form-scale" aria-hidden />
+          <span className="muted">+{FULL}</span>
+          <span>points vs Krillion&apos;s average that day</span>
+        </span>
+        <span>
+          <span className="sq none legend-sq" /> no dive
+        </span>
+        <span>
+          <span className="weight-swatch" /> how much the day counts
+        </span>
+      </div>
       <div className="scroll-x">
         <table className="form-guide">
           <thead>
@@ -68,7 +82,7 @@ export default function FormGuide({ rows, today }: { rows: Row[]; today: number 
                           <span
                             key={d}
                             className={`sq${v == null ? " none" : ""}`}
-                            style={v == null ? undefined : { background: `color-mix(in oklab, var(${v >= 0 ? "--div-pos" : "--div-neg"}) ${Math.round(15 + k * 85)}%, var(--div-mid))` }}
+                            style={v == null ? undefined : { background: `color-mix(in oklab, var(${v >= 0 ? "--good" : "--bad"}) ${Math.round(15 + k * 85)}%, var(--div-mid))` }}
                             onMouseEnter={(e) => {
                               const box = e.currentTarget.getBoundingClientRect();
                               const host = e.currentTarget.closest(".chart")!.getBoundingClientRect();

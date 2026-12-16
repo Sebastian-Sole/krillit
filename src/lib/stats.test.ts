@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { ScoreRow } from "./db.ts";
 import type { Slot } from "./krillion-format.ts";
-import { consistencyOf, formOf, formWeight, stdDev, trendOf } from "./stats.ts";
-import { buddyOf, computePack, correlation } from "./pack.ts";
+import { consistencyOf, consistencyRating, formOf, formWeight, stdDev, trendOf } from "./stats.ts";
+import { BUDDY_MIN_OVERALL, buddyOf, computePack, correlation, packOf } from "./pack.ts";
 
 const rel = (diffs: number[], firstDay = 1) => diffs.map((diff, i) => ({ day: firstDay + i, diff }));
 
@@ -13,6 +13,7 @@ test("consistency is the spread of scores against Krillion's average", () => {
   assert.equal(c.sd, 0);
   assert.equal(c.mean, 50);
   assert.equal(Math.round(stdDev([2, 4, 4, 4, 5, 5, 7, 9])! * 1000) / 1000, 2.138);
+  assert.deepEqual([48, 55, 70, 87].map((sd) => consistencyRating(sd).name), ["Iron Clad", "Steady", "Tidal", "Wildcard"]);
 });
 
 test("form weighs today fully and halves every four days", () => {
@@ -53,7 +54,7 @@ test("the krill buddy is whoever dives most like you", () => {
   const scores: ScoreRow[] = [];
   const same: Slot[] = ["rare", "rare", "schooler", "schooler", "plankton", "deepcut", "miss"];
   const other: Slot[] = ["plankton", "plankton", "plankton", "miss", "miss", "rare", "tooclever"];
-  for (let d = 1; d <= 8; d++) {
+  for (let d = 1; d <= 12; d++) {
     world.set(d, 300);
     const swing = d % 2 ? 60 : -60;
     scores.push(row(1, d, 300 + swing, same)); // 1 and 2 rise and fall together, with the same tiers
@@ -69,9 +70,13 @@ test("the krill buddy is whoever dives most like you", () => {
   assert.equal(best.gap, 10);
   assert.equal(best.sameTier, 1);
   assert.equal(Math.round(best.together! * 100), 100);
+  // 3's closest match is still the bottom-ranked pair, so 3 swims alone.
+  assert.equal(packOf(pairs, 3).length, 2);
+  assert.ok(packOf(pairs, 3)[0].pair.overall < BUDDY_MIN_OVERALL);
+  assert.equal(buddyOf(pairs, 3), null);
 });
 
-test("pairs need five shared dives", () => {
-  const scores = [1, 2, 3, 4].flatMap((d) => [row(1, d, 300, []), row(2, d, 300, [])]);
+test("pairs need ten shared dives", () => {
+  const scores = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((d) => [row(1, d, 300, []), row(2, d, 300, [])]);
   assert.equal(computePack(scores, new Map()).length, 0);
 });

@@ -5,7 +5,7 @@ import { currentPlayer } from "@/lib/auth";
 import { allDays, allScores, listPlayers } from "@/lib/db";
 import { syncToday } from "@/lib/krillion-sync";
 import { WEEKDAYS, currentDayNumber, slotEmoji } from "@/lib/krillion-format";
-import { FORM_HALF_LIFE, MIN_CONSISTENCY_DIVES, TREND_DIVES, PERIODS, PERIOD_LABELS, computeStats, playerSlot } from "@/lib/stats";
+import { CONSISTENCY_RATINGS, FORM_HALF_LIFE, MIN_CONSISTENCY_DIVES, TREND_DIVES, consistencyRating, PERIODS, PERIOD_LABELS, computeStats, playerSlot } from "@/lib/stats";
 import { seriesColor } from "@/components/charts/colors";
 import ScoreLineChart from "@/components/charts/ScoreLineChart";
 import WeekdayHeatmap from "@/components/charts/WeekdayHeatmap";
@@ -13,8 +13,8 @@ import DepthChart from "@/components/charts/DepthChart";
 import FormGuide from "@/components/charts/FormGuide";
 import ConsistencyChart from "@/components/charts/ConsistencyChart";
 import TrendChart from "@/components/charts/TrendChart";
-import PackMatrix from "@/components/charts/PackMatrix";
-import { buddyOf, computePack } from "@/lib/pack";
+import PackList from "@/components/charts/PackList";
+import { BUDDY_MIN_OVERALL, computePack } from "@/lib/pack";
 
 export default function StatsPage() {
   return (
@@ -78,8 +78,7 @@ async function Stats() {
   const trending = stats.filter((s) => s.trend).sort((a, b) => b.trend!.change - a.trend!.change);
   const pairs = computePack(scores, worldAvg);
   const nameOf = (id: number) => stats.find((s) => s.id === id)?.name ?? "?";
-  const myBuddy = me ? buddyOf(pairs, me.id) : null;
-  const closest = [...pairs].sort((a, b) => b.overall - a.overall).slice(0, myBuddy ? 2 : 3);
+  const closest = [...pairs].sort((a, b) => b.overall - a.overall).slice(0, 3);
 
   return (
     <>
@@ -129,7 +128,10 @@ async function Stats() {
           <div className="tile">
             <div className="label">Steadiest</div>
             <div className="value">{steady[0].name}</div>
-            <div className="note">typical swing ±{Math.round(steady[0].consistency!.sd)}</div>
+            <div className="note">
+              {consistencyRating(steady[0].consistency!.sd).emoji} {consistencyRating(steady[0].consistency!.sd).name}, typical swing ±
+              {Math.round(steady[0].consistency!.sd)}
+            </div>
           </div>
         )}
       </div>
@@ -329,6 +331,19 @@ async function Stats() {
           <ConsistencyChart
             rows={steady.map((s) => ({ id: s.id, name: s.name, slot: slotOf(s.id), c: s.consistency!, diffs: s.rel.map((r) => r.diff) }))}
           />
+          <ul className="ratings">
+            {CONSISTENCY_RATINGS.map((r, i) => (
+              <li key={r.name}>
+                <b>
+                  {r.emoji} {r.name}
+                </b>{" "}
+                <span className="muted">
+                  {i === 0 ? `under ±${r.below}` : r.below === Infinity ? `±${CONSISTENCY_RATINGS[i - 1].below} and up` : `±${CONSISTENCY_RATINGS[i - 1].below}–${r.below}`}
+                </span>{" "}
+                {r.blurb}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -336,27 +351,20 @@ async function Stats() {
         <section className="card">
           <h2>Swimming with the pack</h2>
           <p className="sub">
-            Who dives most like whom, from the days you both played. The stronger the square, the more alike the
-            pair. Your krill buddy is the strongest square in your row.
+            Who dives most like whom, from the days both of you dived. Pick a diver to see everyone ranked by how
+            alike they dive. The score (0–100) combines three things: how close your scores are, whether you have good
+            and bad days together (against Krillion&apos;s average), and how often you land in the same tier on the same
+            prompt. A krill buddy needs {BUDDY_MIN_OVERALL} or more; below that, you swim alone.
           </p>
-          <PackMatrix
+          <PackList
             players={stats.map((s) => ({ id: s.id, name: s.name, slot: slotOf(s.id) }))}
             pairs={pairs}
-            me={me?.id ?? null}
+            initial={me && stats.some((s) => s.id === me.id) ? me.id : stats[0].id}
           />
+          <h3 className="pack-sub">Closest pairs</h3>
           <div className="buddies">
-            {myBuddy && (
-              <div className="buddy">
-                <div className="muted">Your krill buddy</div>
-                <div className="names">🦐 {nameOf(myBuddy.other)}</div>
-                <div className="why">
-                  {myBuddy.pair.overall}/100 · {Math.round(myBuddy.pair.gap)} pts apart · {Math.round(myBuddy.pair.sameTier * 100)}% same tiers
-                </div>
-              </div>
-            )}
             {closest.map((p) => (
               <div className="buddy" key={`${p.a}-${p.b}`}>
-                <div className="muted">Closest pair</div>
                 <div className="names">
                   {nameOf(p.a)} &amp; {nameOf(p.b)}
                 </div>

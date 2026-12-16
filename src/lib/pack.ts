@@ -21,7 +21,11 @@ export type Pair = {
   overall: number;
 };
 
-export const MIN_SHARED_DIVES = 5;
+// Calibrated on the real group in December 2026 (13 players, ~5 weeks): pairs share 9–31 dives, and
+// with these cut-offs about two in three players have a buddy.
+export const MIN_SHARED_DIVES = 10;
+/** A krill buddy has to be closer than most pairs: an overall score of at least this. */
+export const BUDDY_MIN_OVERALL = 80;
 
 export function computePack(scores: ScoreRow[], worldAvg: Map<number, number>): Pair[] {
   const byPlayer = new Map<number, Map<number, ScoreRow>>();
@@ -70,10 +74,18 @@ export function findPair(pairs: Pair[], x: number, y: number): Pair | undefined 
   return pairs.find((p) => (p.a === x && p.b === y) || (p.a === y && p.b === x));
 }
 
-/** A player's closest match by overall score. */
+/** Everyone a player has enough dives in common with, closest first. */
+export function packOf(pairs: Pair[], id: number): { pair: Pair; other: number }[] {
+  return pairs
+    .filter((p) => p.a === id || p.b === id)
+    .sort((x, y) => y.overall - x.overall)
+    .map((pair) => ({ pair, other: pair.a === id ? pair.b : pair.a }));
+}
+
+/** A player's krill buddy: their closest match, if that match is close enough to count. */
 export function buddyOf(pairs: Pair[], id: number): { pair: Pair; other: number } | null {
-  const mine = pairs.filter((p) => p.a === id || p.b === id).sort((x, y) => y.overall - x.overall);
-  return mine[0] ? { pair: mine[0], other: mine[0].a === id ? mine[0].b : mine[0].a } : null;
+  const best = packOf(pairs, id)[0];
+  return best && best.pair.overall >= BUDDY_MIN_OVERALL ? best : null;
 }
 
 /** Pearson correlation; null when either side never varies. */
