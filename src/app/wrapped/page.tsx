@@ -8,17 +8,28 @@ import { WRAPPED_NAME, WRAPPED_OPENS, WRAPPED_YEAR, computeWrapped, wrappedOpen 
 import { BUDDY_MIN_OVERALL, MIN_SHARED_DIVES } from "@/lib/pack";
 import { consistencyStyle } from "@/lib/stats";
 import { tierColor } from "@/components/charts/colors";
+import RollStory, { type Slide } from "./RollStory";
+import Count from "./Count";
 import "./wrapped.css";
 
 export default function WrappedPage({ searchParams }: PageProps<"/wrapped">) {
   return (
-    <Suspense fallback={<p className="empty">Rolling up your year…</p>}>
+    <Suspense fallback={<div className="wr-stage wr-loading">Rolling up your year…</div>}>
       <Wrapped searchParams={searchParams} />
     </Suspense>
   );
 }
 
 const MARIANA_M = 10_994;
+const TITLE = `${WRAPPED_NAME} ${WRAPPED_YEAR}`;
+const GLOW = {
+  schooler: "var(--tier-schooler)",
+  deepcut: "var(--tier-deepcut)",
+  rare: "var(--tier-rare)",
+  krillion: "var(--tier-krillion)",
+  plankton: "var(--tier-plankton)",
+  tooclever: "var(--tier-tooclever)",
+};
 const WEEKDAY_NAMES = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
 const sentence = (t: string) => t[0].toUpperCase() + t.slice(1);
 const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}`;
@@ -29,13 +40,22 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
   await connection();
   if (!wrappedOpen()) {
     return (
-      <div className="wrapped">
-        <section className="wr-card wr-hero">
-          <div className="wr-kicker">{WRAPPED_NAME} {WRAPPED_YEAR}</div>
-          <div className="wr-huge">🍤</div>
-          <p className="wr-lead">Your year in Krillion rolls out on {formatDate(WRAPPED_OPENS, { weekday: "long", day: "numeric", month: "long" })}.</p>
-        </section>
-      </div>
+      <RollStory
+        title={TITLE}
+        slides={[
+          {
+            id: "soon",
+            glow: GLOW.schooler,
+            content: (
+              <>
+                <div className="wr-kicker">{TITLE}</div>
+                <div className="wr-huge">🍤</div>
+                <p className="wr-lead">Your year in Krillion rolls out on {formatDate(WRAPPED_OPENS, { weekday: "long", day: "numeric", month: "long" })}.</p>
+              </>
+            ),
+          },
+        ]}
+      />
     );
   }
 
@@ -62,14 +82,23 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
   const w = whoId ? computeWrapped(whoId, players, scores, days, today) : null;
   if (!w) {
     return (
-      <div className="wrapped">
-        <section className="wr-card wr-hero">
-          <div className="wr-kicker">{WRAPPED_NAME} {WRAPPED_YEAR}</div>
-          <div className="wr-big">Pick a diver</div>
-          <p className="wr-lead">{whoId ? "No dives this year yet." : "Sign in on the Today page to land straight on yours."}</p>
-        </section>
-        {picker}
-      </div>
+      <RollStory
+        title={TITLE}
+        slides={[
+          {
+            id: "pick",
+            glow: GLOW.schooler,
+            content: (
+              <>
+                <div className="wr-kicker">{TITLE}</div>
+                <div className="wr-big">Pick a diver</div>
+                <p className="wr-lead">{whoId ? "No dives this year yet." : "Sign in on the Today page to land straight on yours."}</p>
+                {picker}
+              </>
+            ),
+          },
+        ]}
+      />
     );
   }
 
@@ -80,24 +109,38 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
   const depthM = w.totalPoints * 10;
   const tiers = SLOTS.filter((t) => s.slotCounts[t] > 0);
   const answers = s.games * 7;
+  const style = s.consistency ? consistencyStyle(s.consistency.sd) : null;
+  const slides: Slide[] = [];
 
-  return (
-    <div className="wrapped">
-      <section className="wr-card wr-hero">
-        <div className="wr-kicker">{WRAPPED_NAME} {WRAPPED_YEAR}</div>
+  slides.push({
+    id: "hero",
+    glow: GLOW.schooler,
+    content: (
+      <>
+        <div className="wr-kicker">{TITLE}</div>
         <div className="wr-big">{mine ? "Your year in the deep" : `${s.name}'s year in the deep`}</div>
-        <div className="wr-huge">{s.games}</div>
+        <div className="wr-huge">
+          <Count value={s.games} />
+        </div>
         <p className="wr-lead">
           Daily Dives since {day(w.first, true)}. {mine ? "Let's see what you found down there." : ""}
         </p>
-      </section>
+      </>
+    ),
+  });
 
-      <section className="wr-card wr-depth">
+  slides.push({
+    id: "depth",
+    glow: GLOW.deepcut,
+    content: (
+      <>
         <div className="wr-kicker">All together</div>
-        <div className="wr-huge">{(depthM / 1000).toLocaleString("en-GB", { maximumFractionDigits: 1 })} km</div>
+        <div className="wr-huge">
+          <Count value={Math.round(depthM / 100) / 10} decimals={1} /> km
+        </div>
         <p className="wr-lead">
-          {you} dove {w.totalPoints.toLocaleString("en-GB")} points deep ({depthM.toLocaleString("en-GB")} m, at Krillion&apos;s 10 m a
-          point). That&apos;s the Mariana Trench {(depthM / MARIANA_M).toLocaleString("en-GB", { maximumFractionDigits: 1 })} times over.
+          {you} dove {w.totalPoints.toLocaleString("en-GB")} points deep ({depthM.toLocaleString("en-GB")} m, at Krillion&apos;s 10 m a point).
+          That&apos;s the Mariana Trench {(depthM / MARIANA_M).toLocaleString("en-GB", { maximumFractionDigits: 1 })} times over.
         </p>
         <div className="wr-stats">
           <div>
@@ -110,15 +153,23 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
             <b>{ordinal(w.rank)}</b> of {w.players} by average
           </div>
         </div>
-      </section>
+      </>
+    ),
+  });
 
-      <section className="wr-card wr-best">
+  slides.push({
+    id: "best",
+    glow: GLOW.rare,
+    content: (
+      <>
         <div className="wr-kicker">{your} best dives</div>
         <ol className="wr-list">
           {w.bestDives.map((b, i) => (
             <li key={b.day}>
               <span className="wr-rank">{i + 1}</span>
-              <span className="wr-score">{b.score}</span>
+              <span className="wr-score">
+                <Count value={b.score} delay={300 + i * 180} />
+              </span>
               <span className="wr-meta">
                 <Link href={`/day/${b.day}`}>
                   #{b.day} · {day(b.day)}
@@ -129,26 +180,38 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
             </li>
           ))}
         </ol>
-      </section>
+      </>
+    ),
+  });
 
-      {s.wins > 0 && (
-        <section className="wr-card wr-wins">
+  if (s.wins > 0) {
+    slides.push({
+      id: "wins",
+      glow: GLOW.krillion,
+      content: (
+        <>
           <div className="wr-kicker">Daily wins</div>
           <div className="wr-huge">
-            <span className="wr-emoji">👑</span> {s.wins}
+            <span className="wr-emoji">👑</span> <Count value={s.wins} />
           </div>
           <p className="wr-lead">
             {you} topped the Krillit leaderboard on {s.wins === 1 ? "one day" : `${s.wins} days`}, {Math.round((s.wins / s.games) * 100)}% of{" "}
             {mine ? "your" : "their"} dives.
           </p>
-        </section>
-      )}
+        </>
+      ),
+    });
+  }
 
-      {w.krillions.length > 0 && (
-        <section className="wr-card wr-krillion">
+  if (w.krillions.length > 0) {
+    slides.push({
+      id: "krillion",
+      glow: GLOW.krillion,
+      content: (
+        <>
           <div className="wr-kicker">One in a Krillion</div>
           <div className="wr-huge">
-            <span className="wr-emoji">🌟</span> × {w.krillions.length}
+            <span className="wr-emoji">🌟</span> × <Count value={w.krillions.length} />
           </div>
           <p className="wr-lead">
             {w.krillions.length === 1 ? "Once" : `${w.krillions.length} times`} {mine ? "you" : s.name} gave an answer almost nobody else did.
@@ -165,10 +228,16 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
                 ))}
             </ul>
           )}
-        </section>
-      )}
+        </>
+      ),
+    });
+  }
 
-      <section className="wr-card wr-tiers">
+  slides.push({
+    id: "tiers",
+    glow: GLOW.plankton,
+    content: (
+      <>
         <div className="wr-kicker">{your} answers</div>
         {w.favouriteTier && (
           <div className="wr-big">
@@ -188,12 +257,18 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
             </li>
           ))}
         </ul>
-      </section>
+      </>
+    ),
+  });
 
-      <section className="wr-card wr-streak">
+  slides.push({
+    id: "streak",
+    glow: GLOW.tooclever,
+    content: (
+      <>
         <div className="wr-kicker">Longest streak</div>
         <div className="wr-huge">
-          <span className="wr-emoji">🔥</span> {w.longestStreak.length}
+          <span className="wr-emoji">🔥</span> <Count value={w.longestStreak.length} />
         </div>
         <p className="wr-lead">
           {w.longestStreak.length === 1
@@ -201,89 +276,111 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
             : `${w.longestStreak.length} days in a row, from ${day(w.longestStreak.from)} to ${day(w.longestStreak.to)}.`}
           {s.bestWeekday != null && ` Best day of the week: ${WEEKDAY_NAMES[s.bestWeekday]}, averaging ${Math.round(s.weekday[s.bestWeekday].avg!)}.`}
         </p>
-      </section>
+      </>
+    ),
+  });
 
-      {s.consistency && w.steadyRank && (
-        <section className="wr-card wr-steady">
+  if (s.consistency && style && w.steadyRank) {
+    slides.push({
+      id: "style",
+      glow: GLOW.schooler,
+      content: (
+        <>
           <div className="wr-kicker">{your} diving style</div>
           <div className="wr-huge">
-            <span className="wr-emoji">{consistencyStyle(s.consistency.sd).emoji}</span> {consistencyStyle(s.consistency.sd).name}
+            <span className="wr-emoji">{style.emoji}</span> {style.name}
           </div>
           <p className="wr-lead">
-            {sentence(consistencyStyle(s.consistency.sd).blurb.replace(/^you /, mine ? "you " : "they "))}. {mine ? "Your" : "Their"} typical swing against
-            Krillion&apos;s daily average is ±{Math.round(s.consistency.sd)},{" "}
+            {sentence(style.blurb.replace(/^you /, mine ? "you " : "they "))}. {mine ? "Your" : "Their"} typical swing against Krillion&apos;s daily
+            average is ±{Math.round(s.consistency.sd)},{" "}
             {w.steadyRank === 1
               ? "the steadiest in Krillit."
               : w.steadyRank === w.steadyOf
                 ? "the wildest in Krillit."
                 : `${ordinal(w.steadyRank)} steadiest of ${w.steadyOf}.`}
           </p>
-        </section>
-      )}
+        </>
+      ),
+    });
+  }
 
-      {s.trend && (
-        <section className="wr-card wr-trend">
+  if (s.trend) {
+    slides.push({
+      id: "trend",
+      glow: GLOW.deepcut,
+      content: (
+        <>
           <div className="wr-kicker">{s.trend.change >= 0 ? "Getting better" : "Then and now"}</div>
           <div className="wr-huge">
             <span className="wr-emoji">{s.trend.change >= 0 ? "📈" : "📉"}</span> {signed(s.trend.change)}
           </div>
           <p className="wr-lead">
-            Against Krillion&apos;s worldwide average, {mine ? "your" : "their"} first {s.trend.dives} dives came out at {signed(s.trend.early)} and
-            the latest {s.trend.dives} at {signed(s.trend.recent)}.
+            Against Krillion&apos;s worldwide average, {mine ? "your" : "their"} first {s.trend.dives} dives came out at {signed(s.trend.early)} and the
+            latest {s.trend.dives} at {signed(s.trend.recent)}.
           </p>
-        </section>
-      )}
+        </>
+      ),
+    });
+  }
 
-      {w.buddy ? (
-        <section className="wr-card wr-buddy">
-          <div className="wr-kicker">{your} krill buddy</div>
-          <div className="wr-big">{mine ? "You're" : `${s.name} is`} two in a Krillion with</div>
-          <div className="wr-huge">
-            <span className="wr-emoji">🦐</span> {w.buddy.name}
-          </div>
-          <p className="wr-lead">Out of everyone in Krillit, {mine ? "you dive" : `${s.name} dives`} most like {w.buddy.name}.</p>
-          <details className="wr-how">
-            <summary>How we matched {mine ? "you" : "them"}</summary>
-            <div className="wr-stats">
-              <div>
-                <b>{w.buddy.pair.overall}</b> out of 100 alike
-              </div>
-              <div>
-                <b>{Math.round(w.buddy.pair.gap)}</b> points apart on a typical day
-              </div>
-              {w.buddy.pair.together != null && (
-                <div>
-                  <b>{Math.round(w.buddy.pair.together * 100)}%</b> in sync on good and bad days
-                </div>
-              )}
-              <div>
-                <b>{Math.round(w.buddy.pair.sameTier * 100)}%</b> of prompts in the same tier
-              </div>
+  slides.push({
+    id: "buddy",
+    glow: GLOW.rare,
+    content: w.buddy ? (
+      <>
+        <div className="wr-kicker">{your} krill buddy</div>
+        <div className="wr-big">{mine ? "You're" : `${s.name} is`} two in a Krillion with</div>
+        <div className="wr-huge">
+          <span className="wr-emoji">🦐</span> {w.buddy.name}
+        </div>
+        <p className="wr-lead">Out of everyone in Krillit, {mine ? "you dive" : `${s.name} dives`} most like {w.buddy.name}.</p>
+        <details className="wr-how">
+          <summary>How we matched {mine ? "you" : "them"}</summary>
+          <div className="wr-stats">
+            <div>
+              <b>{w.buddy.pair.overall}</b> out of 100 alike
             </div>
-            <p>
-              From the {w.buddy.pair.shared} days {mine ? "you" : "they"} both dived. A krill buddy needs {BUDDY_MIN_OVERALL} out of 100 or more.
-            </p>
-          </details>
-        </section>
-      ) : (
-        <section className="wr-card wr-buddy">
-          <div className="wr-kicker">{your} krill buddy</div>
-          <div className="wr-huge">
-            <span className="wr-emoji">🌟</span> {mine ? "You're" : `${s.name} is`} one in a Krillion
+            <div>
+              <b>{Math.round(w.buddy.pair.gap)}</b> points apart on a typical day
+            </div>
+            {w.buddy.pair.together != null && (
+              <div>
+                <b>{Math.round(w.buddy.pair.together * 100)}%</b> in sync on good and bad days
+              </div>
+            )}
+            <div>
+              <b>{Math.round(w.buddy.pair.sameTier * 100)}%</b> of prompts in the same tier
+            </div>
           </div>
-          <p className="wr-lead">Nobody in Krillit dives quite like {mine ? "you" : "them"}.</p>
-          <details className="wr-how">
-            <summary>How we know</summary>
-            <p>
-              {w.closest
-                ? `The closest is ${w.closest.name}, at ${w.closest.pair.overall} out of 100 alike over ${w.closest.pair.shared} days ${mine ? "you" : "they"} both dived. A krill buddy needs ${BUDDY_MIN_OVERALL}.`
-                : `Not enough dives in common with anyone yet: a krill buddy needs ${MIN_SHARED_DIVES} days ${mine ? "you" : "they"} both dived.`}
-            </p>
-          </details>
-        </section>
-      )}
+          <p>
+            From the {w.buddy.pair.shared} days {mine ? "you" : "they"} both dived. A krill buddy needs {BUDDY_MIN_OVERALL} out of 100 or more.
+          </p>
+        </details>
+      </>
+    ) : (
+      <>
+        <div className="wr-kicker">{your} krill buddy</div>
+        <div className="wr-huge">
+          <span className="wr-emoji">🌟</span> {mine ? "You're" : `${s.name} is`} one in a Krillion
+        </div>
+        <p className="wr-lead">Nobody in Krillit dives quite like {mine ? "you" : "them"}.</p>
+        <details className="wr-how">
+          <summary>How we know</summary>
+          <p>
+            {w.closest
+              ? `The closest is ${w.closest.name}, at ${w.closest.pair.overall} out of 100 alike over ${w.closest.pair.shared} days ${mine ? "you" : "they"} both dived. A krill buddy needs ${BUDDY_MIN_OVERALL}.`
+              : `Not enough dives in common with anyone yet: a krill buddy needs ${MIN_SHARED_DIVES} days ${mine ? "you" : "they"} both dived.`}
+          </p>
+        </details>
+      </>
+    ),
+  });
 
-      <section className="wr-card wr-outro">
+  slides.push({
+    id: "outro",
+    glow: GLOW.krillion,
+    content: (
+      <>
         <div className="wr-kicker">
           {s.name} · Krillit {WRAPPED_YEAR}
         </div>
@@ -310,9 +407,10 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
         <p className="wr-lead">
           <Link href="/stats">All the stats →</Link>
         </p>
-      </section>
+        {picker}
+      </>
+    ),
+  });
 
-      {picker}
-    </div>
-  );
+  return <RollStory key={whoId} title={TITLE} slides={slides} />;
 }
