@@ -35,6 +35,9 @@ Needs Node 22.13+.
   average and percentile, a histogram of all Krillion players with our scores on it, and the 7 prompts
   with each person's tier per prompt and the "One in a Krillion" answers.
 - **Past days** (`/day/118`): the same view for any dive number.
+- **Krill swarms** (`/stats/swarms`, experiment): every pair of divers in one distance matrix, ordered
+  by hierarchical clustering so divers who dive alike sit together, with the tree beside it and the
+  resulting swarms listed.
 - **Stats** (`/stats`): average score and average diff against Krillion for this week, this month and
   all time; records (best, daily wins, % beaten, 🌟 count, streak, best weekday); form (the past two
   weeks, recent days weighted more); scores over time with our daily average, a "vs Krillion" view and
