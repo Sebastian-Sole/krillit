@@ -8,6 +8,7 @@ import { playerSlot } from "@/lib/stats";
 import { seriesColor } from "./charts/colors";
 import ScoreHistogram from "./charts/ScoreHistogram";
 import SubmitForm from "./SubmitForm";
+import { SortTable } from "./sortable";
 
 export default async function DayView({ dayNumber: requested }: { dayNumber?: number }) {
   await connection();
@@ -74,46 +75,44 @@ export default async function DayView({ dayNumber: requested }: { dayNumber?: nu
           <p className="empty">No scores yet{isToday ? ". Be the first." : "."}</p>
         ) : (
           <div className="scroll-x">
-            <table>
-              <thead>
-                <tr>
-                  <th className="rank">#</th>
-                  <th>Player</th>
-                  <th>Answers</th>
-                  <th className="num">Score</th>
-                  <th className="num">vs Krillion avg</th>
-                  <th className="num">Beat</th>
-                </tr>
-              </thead>
-              <tbody>
-                {scores.map((s) => {
-                  const rank = scores.findIndex((o) => o.score === s.score) + 1;
-                  const delta = worldAvg != null ? s.score - worldAvg : null;
-                  const pct = day?.dist ? percentileFor(s.score, day.dist) : null;
-                  return (
-                    <tr key={s.playerId}>
-                      <td className="rank">{rank}</td>
-                      <td>
+            <SortTable
+              cols={[
+                { label: "#", className: "rank", first: "asc" },
+                { label: "Player", first: "asc" },
+                { label: "Answers", sortable: false },
+                { label: "Score", className: "num" },
+                { label: "vs Krillion avg", className: "num" },
+                { label: "Beat", className: "num" },
+              ]}
+              rows={scores.map((s) => {
+                const rank = scores.findIndex((o) => o.score === s.score) + 1;
+                const delta = worldAvg != null ? s.score - worldAvg : null;
+                const pct = day?.dist ? percentileFor(s.score, day.dist) : null;
+                return {
+                  key: s.playerId,
+                  cells: [
+                    { v: rank, sort: rank, className: "rank" },
+                    {
+                      v: (
                         <span className="who">
                           <span className="dot" style={{ background: seriesColor(playerSlot(players, s.playerId)) }} />
                           {s.name}
                         </span>
-                      </td>
-                      <td className="emojis" title={s.slots.map(slotName).join(" · ")}>
-                        {s.slots.map(slotEmoji).join("")}
-                      </td>
-                      <td className="num">
-                        <b>{s.score}</b>
-                      </td>
-                      <td className={`num ${delta == null ? "" : delta >= 0 ? "delta-up" : "delta-down"}`}>
-                        {delta == null ? "–" : `${delta >= 0 ? "▲ +" : "▼ −"}${Math.abs(Math.round(delta))}`}
-                      </td>
-                      <td className="num">{pct == null ? "–" : `${Math.round(pct)}% of divers`}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      ),
+                      sort: s.name,
+                    },
+                    { v: s.slots.map(slotEmoji).join(""), className: "emojis", title: s.slots.map(slotName).join(" · ") },
+                    { v: <b>{s.score}</b>, sort: s.score, className: "num" },
+                    {
+                      v: delta == null ? "–" : `${delta >= 0 ? "▲ +" : "▼ −"}${Math.abs(Math.round(delta))}`,
+                      sort: delta,
+                      className: `num ${delta == null ? "" : delta >= 0 ? "delta-up" : "delta-down"}`,
+                    },
+                    { v: pct == null ? "–" : `${Math.round(pct)}% of divers`, sort: pct, className: "num" },
+                  ],
+                };
+              })}
+            />
           </div>
         )}
       </section>

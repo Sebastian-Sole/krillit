@@ -35,12 +35,13 @@ Needs Node 22.13+.
   average and percentile, a histogram of all Krillion players with our scores on it, and the 7 prompts
   with each person's tier per prompt and the "One in a Krillion" answers.
 - **Past days** (`/day/118`): the same view for any dive number.
+- **Sorting:** every table on Today, Past days and Stats sorts by any column: click its header, click again to flip.
 - **Krill swarms** (`/stats/swarms`, experiment): every pair of divers in one distance matrix, ordered
   by hierarchical clustering so divers who dive alike sit together, with the tree beside it and the
   resulting swarms listed.
-- **Stats** (`/stats`): average score and average diff against Krillion for this week, this month and
-  all time; records (best, daily wins, % beaten, 🌟 count, streak, best weekday); form (the past two
-  weeks, recent days weighted more); scores over time with our daily average, a "vs Krillion" view and
+- **Stats** (`/stats`): form first (the past two weeks, recent days weighted more); then average
+  score and average diff against Krillion for this week, this month and all time; records (best, daily
+  wins, % beaten, 🌟 count, streak, best weekday); scores over time with our daily average, a "vs Krillion" view and
   7-day smoothing; who's getting better (first dives vs latest); consistency (how much your score
   against Krillion's average swings, with a style: Iron Clad, Steady, Tidal or Wildcard); "Swimming with the
   pack", which ranks who dives most like a chosen diver: "two in a Krillion" with their krill buddy, or "one in a Krillion"; average by weekday; and how deep each player dives, by answer tier.
