@@ -34,9 +34,78 @@ export type PlayerStats = {
   bestWeekday: number | null;
   streak: number;
   periods: Record<Period, PeriodStats>;
+  /** Each dive's score minus Krillion's worldwide average that day, oldest first. Days without that average are left out. */
+  rel: { day: number; diff: number }[];
+  consistency: Consistency | null;
+  form: Form | null;
+  trend: Trend | null;
 };
 
-const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+/** How much a player's score against Krillion's average swings from day to day. Needs MIN_CONSISTENCY_DIVES. */
+export type Consistency = { sd: number; mean: number; dives: number };
+/** Weighted average of recent scores against Krillion's average: today counts fully, and a day's weight halves every FORM_HALF_LIFE days. */
+export type Form = { value: number; vsUsual: number; dives: number };
+/** Average against Krillion over a player's first `dives` dives and over their latest `dives` dives. */
+export type Trend = { early: number; recent: number; change: number; dives: number };
+
+export const MIN_CONSISTENCY_DIVES = 5;
+export const FORM_DAYS = 14;
+export const FORM_HALF_LIFE = 4;
+export const MIN_FORM_DIVES = 3;
+export const TREND_DIVES = 14;
+export const MIN_TREND_DIVES = 10;
+
+export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+/** Sample standard deviation. */
+export function stdDev(xs: number[]): number | null {
+  const m = mean(xs);
+  if (m == null || xs.length < 2) return null;
+  return Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / (xs.length - 1));
+}
+
+/**
+ * A name for how steady a player is, from their typical swing (standard deviation against Krillion's
+ * average). The cut-offs split the real group in December 2026 roughly into quarters (swings ran ±48 to ±87).
+ */
+export const CONSISTENCY_STYLES = [
+  { below: 55, name: "Iron Clad", emoji: "🛡️", blurb: "you score about the same whatever the day" },
+  { below: 65, name: "Steady", emoji: "⚓", blurb: "the odd surprise, mostly dependable" },
+  { below: 75, name: "Tidal", emoji: "🌊", blurb: "ebbs and flows from day to day" },
+  { below: Infinity, name: "Wildcard", emoji: "🎲", blurb: "a big day or a flop, never a dull dive" },
+] as const;
+export const consistencyStyle = (sd: number) => CONSISTENCY_STYLES.find((r) => sd < r.below)!;
+
+/** How much a dive `age` days ago counts towards form: 1 today, ½ after FORM_HALF_LIFE days, 0 from FORM_DAYS on. */
+export const formWeight = (age: number) => (age < 0 || age >= FORM_DAYS ? 0 : 0.5 ** (age / FORM_HALF_LIFE));
+
+export function consistencyOf(rel: { diff: number }[]): Consistency | null {
+  if (rel.length < MIN_CONSISTENCY_DIVES) return null;
+  const diffs = rel.map((r) => r.diff);
+  return { sd: stdDev(diffs)!, mean: mean(diffs)!, dives: rel.length };
+}
+
+export function formOf(rel: { day: number; diff: number }[], today: number): Form | null {
+  const recent = rel.filter((r) => formWeight(today - r.day) > 0);
+  if (recent.length < MIN_FORM_DIVES) return null;
+  let sum = 0;
+  let weights = 0;
+  for (const r of recent) {
+    const w = formWeight(today - r.day);
+    sum += w * r.diff;
+    weights += w;
+  }
+  const value = sum / weights;
+  return { value, vsUsual: value - mean(rel.map((r) => r.diff))!, dives: recent.length };
+}
+
+export function trendOf(rel: { diff: number }[]): Trend | null {
+  if (rel.length < MIN_TREND_DIVES) return null;
+  const n = Math.min(TREND_DIVES, Math.floor(rel.length / 2));
+  const early = mean(rel.slice(0, n).map((r) => r.diff))!;
+  const recent = mean(rel.slice(-n).map((r) => r.diff))!;
+  return { early, recent, change: recent - early, dives: n };
+}
 
 export function computeStats(players: Player[], scores: ScoreRow[], days: DayRow[], today: number) {
   const dayInfo = new Map(days.map((d) => [d.dayNumber, d]));
@@ -88,8 +157,15 @@ export function computeStats(players: Player[], scores: ScoreRow[], days: DayRow
         }),
       ) as Record<Period, PeriodStats>;
 
+      const rel = mine.flatMap((s) => (worldAvg.has(s.dayNumber) ? [{ day: s.dayNumber, diff: s.score - worldAvg.get(s.dayNumber)! }] : []));
+      rel.sort((a, b) => a.day - b.day);
+
       return {
         periods,
+        rel,
+        consistency: consistencyOf(rel),
+        form: formOf(rel, today),
+        trend: trendOf(rel),
         id: p.id,
         name: p.name,
         games: mine.length,
@@ -111,5 +187,12 @@ export function computeStats(players: Player[], scores: ScoreRow[], days: DayRow
     return { avg: mean(xs), games: xs.length };
   });
 
-  return { stats, worldAvg, groupWeekday };
+  // Our average score each day, over everyone who played.
+  const byDay = new Map<number, number[]>();
+  for (const s of scores) byDay.set(s.dayNumber, [...(byDay.get(s.dayNumber) ?? []), s.score]);
+  const groupDaily = [...byDay]
+    .map(([day, xs]) => ({ day, avg: mean(xs)!, players: xs.length }))
+    .sort((a, b) => a.day - b.day);
+
+  return { stats, worldAvg, groupWeekday, groupDaily };
 }

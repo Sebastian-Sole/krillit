@@ -36,8 +36,11 @@ Needs Node 22.13+.
   with each person's tier per prompt and the "One in a Krillion" answers.
 - **Past days** (`/day/118`): the same view for any dive number.
 - **Stats** (`/stats`): average score and average diff against Krillion for this week, this month and
-  all time; records (best, daily wins, % beaten, 🌟 count, streak, best weekday); scores over time;
-  average by weekday; and how deep each player dives, by answer tier.
+  all time; records (best, daily wins, % beaten, 🌟 count, streak, best weekday); form (the past two
+  weeks, recent days weighted more); scores over time with our daily average, a "vs Krillion" view and
+  7-day smoothing; who's getting better (first dives vs latest); consistency (how much your score
+  against Krillion's average swings, with a style: Iron Clad, Steady, Tidal or Wildcard); "Swimming with the
+  pack", which ranks who dives most like a chosen diver: "two in a Krillion" with their krill buddy, or "one in a Krillion"; average by weekday; and how deep each player dives, by answer tier.
 
 ## Where the Krillion data comes from
 
