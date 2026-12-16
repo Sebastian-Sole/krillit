@@ -245,3 +245,19 @@
     transform: translateY(40px) scale(0.97);
   }
 }
+
+/* "How we matched you": the numbers behind the buddy card, one click away. */
+.wr-how {
+  margin-top: 4px;
+}
+.wr-how > summary {
+  color: var(--glow);
+  font-size: 15px;
+  font-weight: 600;
+}
+.wr-how p {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: rgba(232, 241, 255, 0.75);
+}

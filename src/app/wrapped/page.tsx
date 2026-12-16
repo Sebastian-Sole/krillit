@@ -5,8 +5,8 @@ import { currentPlayer } from "@/lib/auth";
 import { allDays, allScores, listPlayers } from "@/lib/db";
 import { SLOTS, currentDayNumber, dateFor, formatDate, slotEmoji, slotName } from "@/lib/krillion-format";
 import { WRAPPED_NAME, WRAPPED_OPENS, WRAPPED_YEAR, computeWrapped, wrappedOpen } from "@/lib/wrapped";
-import { BUDDY_MIN_OVERALL } from "@/lib/pack";
-import { consistencyRating } from "@/lib/stats";
+import { BUDDY_MIN_OVERALL, MIN_SHARED_DIVES } from "@/lib/pack";
+import { consistencyStyle } from "@/lib/stats";
 import { tierColor } from "@/components/charts/colors";
 import "./wrapped.css";
 
@@ -205,12 +205,12 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
 
       {s.consistency && w.steadyRank && (
         <section className="wr-card wr-steady">
-          <div className="wr-kicker">Consistency</div>
+          <div className="wr-kicker">{your} diving style</div>
           <div className="wr-huge">
-            <span className="wr-emoji">{consistencyRating(s.consistency.sd).emoji}</span> {consistencyRating(s.consistency.sd).name}
+            <span className="wr-emoji">{consistencyStyle(s.consistency.sd).emoji}</span> {consistencyStyle(s.consistency.sd).name}
           </div>
           <p className="wr-lead">
-            {sentence(consistencyRating(s.consistency.sd).blurb.replace(/^you /, mine ? "you " : "they "))}. {mine ? "Your" : "Their"} typical swing against
+            {sentence(consistencyStyle(s.consistency.sd).blurb.replace(/^you /, mine ? "you " : "they "))}. {mine ? "Your" : "Their"} typical swing against
             Krillion&apos;s daily average is ±{Math.round(s.consistency.sd)},{" "}
             {w.steadyRank === 1
               ? "the steadiest in Krillit."
@@ -237,35 +237,49 @@ async function Wrapped({ searchParams }: { searchParams: PageProps<"/wrapped">["
       {w.buddy ? (
         <section className="wr-card wr-buddy">
           <div className="wr-kicker">{your} krill buddy</div>
+          <div className="wr-big">{mine ? "You're" : `${s.name} is`} two in a Krillion with</div>
           <div className="wr-huge">
             <span className="wr-emoji">🦐</span> {w.buddy.name}
           </div>
-          <p className="wr-lead">Out of everyone, {mine ? "you swim" : `${s.name} swims`} most like {w.buddy.name}:</p>
-          <div className="wr-stats">
-            <div>
-              <b>{Math.round(w.buddy.pair.gap)}</b> points apart on a typical day
-            </div>
-            {w.buddy.pair.together != null && (
+          <p className="wr-lead">Out of everyone in Krillit, {mine ? "you dive" : `${s.name} dives`} most like {w.buddy.name}.</p>
+          <details className="wr-how">
+            <summary>How we matched {mine ? "you" : "them"}</summary>
+            <div className="wr-stats">
               <div>
-                <b>{Math.round(w.buddy.pair.together * 100)}%</b> in sync on good and bad days
+                <b>{w.buddy.pair.overall}</b> out of 100 alike
               </div>
-            )}
-            <div>
-              <b>{Math.round(w.buddy.pair.sameTier * 100)}%</b> of prompts in the same tier
+              <div>
+                <b>{Math.round(w.buddy.pair.gap)}</b> points apart on a typical day
+              </div>
+              {w.buddy.pair.together != null && (
+                <div>
+                  <b>{Math.round(w.buddy.pair.together * 100)}%</b> in sync on good and bad days
+                </div>
+              )}
+              <div>
+                <b>{Math.round(w.buddy.pair.sameTier * 100)}%</b> of prompts in the same tier
+              </div>
             </div>
-          </div>
+            <p>
+              From the {w.buddy.pair.shared} days {mine ? "you" : "they"} both dived. A krill buddy needs {BUDDY_MIN_OVERALL} out of 100 or more.
+            </p>
+          </details>
         </section>
       ) : (
         <section className="wr-card wr-buddy">
           <div className="wr-kicker">{your} krill buddy</div>
           <div className="wr-huge">
-            <span className="wr-emoji">🐋</span> {mine ? "You swim alone" : `${s.name} swims alone`}
+            <span className="wr-emoji">🌟</span> {mine ? "You're" : `${s.name} is`} one in a Krillion
           </div>
-          <p className="wr-lead">
-            {w.closest
-              ? `Nobody in Krillit dives quite like ${mine ? "you" : "them"}. The closest is ${w.closest.name}, at ${w.closest.pair.overall} out of 100; a krill buddy needs ${BUDDY_MIN_OVERALL}.`
-              : `Not enough dives in common with anyone yet to find ${mine ? "you" : "them"} a krill buddy.`}
-          </p>
+          <p className="wr-lead">Nobody in Krillit dives quite like {mine ? "you" : "them"}.</p>
+          <details className="wr-how">
+            <summary>How we know</summary>
+            <p>
+              {w.closest
+                ? `The closest is ${w.closest.name}, at ${w.closest.pair.overall} out of 100 alike over ${w.closest.pair.shared} days ${mine ? "you" : "they"} both dived. A krill buddy needs ${BUDDY_MIN_OVERALL}.`
+                : `Not enough dives in common with anyone yet: a krill buddy needs ${MIN_SHARED_DIVES} days ${mine ? "you" : "they"} both dived.`}
+            </p>
+          </details>
         </section>
       )}
 
